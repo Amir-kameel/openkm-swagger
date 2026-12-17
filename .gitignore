@@ -1,0 +1,17 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.postman_environment.json
+
+# Generated archive and separate invoice walkthrough
+/OpenKM-HR-Swagger.zip
+/OpenKM-6.3.postman_collection.json
+
+# Local sample files and candidate documents
+/uploads/
+*.pdf
+*.doc
+*.docx
+*.log
+node_modules/

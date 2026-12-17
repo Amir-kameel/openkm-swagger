@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candidate CVs · OpenKM Swagger UI</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/vendor/swagger-ui.css">
+<link rel="stylesheet" href="/ui.css">
+<script defer src="/vendor/swagger-ui-bundle.js"></script>
+<script defer src="/ui.js"></script>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#68e1cc" d="M1 9 16 1l15 8-15 8z"/><path fill="none" stroke="#68e1cc" stroke-width="3" d="m2 16 14 7 14-7M2 23l14 7 14-7"/></svg>OpenKM</div><span class="divider">/</span><span class="context">HR API</span>
+<span id="mode">Connecting…</span>
+<a class="download" href="/openapi.json" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>OpenAPI JSON</a>
+</div></header>
+<div class="layout">
+<aside>
+<div class="eyebrow">On this page</div>
+<nav id="nav"></nav>
+<div class="resources">
+<div class="eyebrow">Resources</div>
+<a href="/candidate-group.xml" download>Candidate group XML <span>↓</span></a>
+<a href="https://docs.openkm.com/okm-6.3-com/restful/" target="_blank" rel="noopener noreferrer">OpenKM REST guide <span>↗</span></a>
+</div>
+</aside>
+<main>
+<div class="intro">
+<div class="eyebrow">OpenKM 6.3 CE &nbsp; / &nbsp; Swagger UI</div>
+<h1>Candidate CVs</h1>
+<p>Manage candidate folders, upload CVs and retrieve the exact revision used for a job match.</p>
+</div>
+<details id="guide">
+<summary><svg viewBox="0 0 24 24"><path d="M4 4h11a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4zm0 12a4 4 0 0 1 4-4h11M8 8h7"/></svg><b>Quick start</b><span id="tip"></span><span class="plus">+</span></summary>
+<div id="instructions">
+<p id="notice"></p>
+<ol>
+<li>Expand an operation and select <b>Try it out</b>, then <b>Execute</b>. Start with <code>folder/getChildren</code>.</li>
+<li>Create <code>/okm:root/HR/Candidates/C-1002</code> and upload the first PDF as <code>CV.pdf</code> in that folder. Keep both UUIDs from the responses.</li>
+<li>Attach <code>okg:candidate</code> to the folder. In <code>setPropertiesSimple</code> change the folder ID and the sample XML values to match your new candidate.</li>
+<li>For a revision, use the same document UUID for checkout and check-in. Cancel checkout if you abandon the edit.</li>
+<li>List version history and download a specific revision. Save the document UUID and version alongside the job description revision in your matching app.</li>
+</ol>
+</div>
+</details>
+<div class="tools">
+<label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="filter" placeholder="Filter by path, method or keyword" aria-label="Filter endpoints"></label>
+<span id="count" aria-live="polite"></span>
+</div>
+<div id="status" role="status">Loading Swagger UI…</div>
+<div id="swagger-ui"></div>
+</main>
+</div>
+</body>
+</html>

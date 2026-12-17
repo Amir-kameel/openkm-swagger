@@ -1,0 +1,1418 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenKM · Candidate CVs",
+    "version": "1.0.0",
+    "description": "Selected OpenKM 6.3 CE operations for HR. Set the server URL to your REST base. Use candidate folder UUIDs for profiles and document UUIDs for revisions. Examples are fictional. JSON wrappers can vary by server configuration."
+  },
+  "servers": [
+    {
+      "url": "/OpenKM/services/rest"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Candidate folders"
+    },
+    {
+      "name": "CV files"
+    },
+    {
+      "name": "Candidate metadata"
+    },
+    {
+      "name": "Version history"
+    },
+    {
+      "name": "CV search"
+    }
+  ],
+  "security": [
+    {
+      "basicAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Use a restricted HR account over HTTPS. Credentials are kept in this tab."
+      }
+    },
+    "schemas": {
+      "Folder": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hasChildren": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Version": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "actual": {
+            "type": "boolean"
+          },
+          "checksum": {
+            "type": "string"
+          }
+        }
+      },
+      "Document": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "checkedOut": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "actualVersion": {
+            "$ref": "#/components/schemas/Version"
+          }
+        }
+      },
+      "Property": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/folder/getChildren": {
+      "get": {
+        "tags": [
+          "Candidate folders"
+        ],
+        "operationId": "folder_getChildren",
+        "summary": "List candidate folders",
+        "description": "Start here. Each direct child represents one candidate. Save its `uuid` to identify the profile even after a rename.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fldId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates",
+            "description": "Folder UUID or path.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "folders": {
+                      "type": "object",
+                      "properties": {
+                        "folder": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Folder"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "folders": {
+                    "folder": [
+                      {
+                        "path": "/okm:root/HR/Candidates/C-1001",
+                        "uuid": "59c18157-f82a-40cc-95ec-96102173f976",
+                        "hasChildren": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/repository/hasNode": {
+      "get": {
+        "tags": [
+          "Candidate folders"
+        ],
+        "operationId": "repository_hasNode",
+        "summary": "Check if a path exists",
+        "description": "Check the candidate folder or CV path before creating it. Concurrent creates can still conflict.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nodeId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1002",
+            "description": "Folder or document path, or its UUID.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folder/createSimple": {
+      "post": {
+        "tags": [
+          "Candidate folders"
+        ],
+        "operationId": "folder_createSimple",
+        "summary": "Create a candidate folder",
+        "description": "The parent must already exist with restricted HR access. Send the full **raw path** in the body, without quotes or a JSON object. Save the resulting folder UUID. Use a unique ID in place of a name.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              },
+              "example": "/okm:root/HR/Candidates/C-1002"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "folder": {
+                      "$ref": "#/components/schemas/Folder"
+                    }
+                  }
+                },
+                "example": {
+                  "folder": {
+                    "path": "/okm:root/HR/Candidates/C-1002",
+                    "uuid": "6882ad65-e50d-4106-8fb3-eaf3d16de269",
+                    "hasChildren": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folder/getProperties": {
+      "get": {
+        "tags": [
+          "Candidate folders"
+        ],
+        "operationId": "folder_getProperties",
+        "summary": "Read folder details",
+        "description": "Resolve the folder UUID and current path before uploading.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fldId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001",
+            "description": "Folder UUID or path.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "folder": {
+                      "$ref": "#/components/schemas/Folder"
+                    }
+                  }
+                },
+                "example": {
+                  "folder": {
+                    "path": "/okm:root/HR/Candidates/C-1001",
+                    "uuid": "59c18157-f82a-40cc-95ec-96102173f976",
+                    "hasChildren": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/createSimple": {
+      "post": {
+        "tags": [
+          "CV files"
+        ],
+        "operationId": "document_createSimple",
+        "summary": "Upload the first CV",
+        "description": "Create the candidate folder first. Select a sample PDF and include the filename in `docPath`. Save the returned **document UUID**. For later revisions use checkout and check-in.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "docPath": {
+                    "type": "string",
+                    "example": "/okm:root/HR/Candidates/C-1002/CV.pdf",
+                    "default": "/okm:root/HR/Candidates/C-1002/CV.pdf",
+                    "description": "Full destination including filename."
+                  },
+                  "content": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "docPath",
+                  "content"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    }
+                  }
+                },
+                "example": {
+                  "document": {
+                    "path": "/okm:root/HR/Candidates/C-1002/CV.pdf",
+                    "uuid": "8d069642-401e-45fd-8868-fd7f6aaf4586",
+                    "mimeType": "application/pdf",
+                    "checkedOut": false,
+                    "actualVersion": {
+                      "name": "1.0",
+                      "size": 1224,
+                      "author": "hr_demo",
+                      "comment": "Initial CV",
+                      "actual": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/getChildren": {
+      "get": {
+        "tags": [
+          "CV files"
+        ],
+        "operationId": "document_getChildren",
+        "summary": "List files in a candidate folder",
+        "description": "Returns documents directly in this folder. Choose the CV by its saved UUID if the folder also contains other attachments.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fldId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001",
+            "description": "Folder UUID or path.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "documents": {
+                      "type": "object",
+                      "properties": {
+                        "document": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Document"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "documents": {
+                    "document": [
+                      {
+                        "path": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+                        "uuid": "e73466da-31b6-4262-8268-c56ce8bff498",
+                        "mimeType": "application/pdf",
+                        "checkedOut": false,
+                        "actualVersion": {
+                          "name": "1.0",
+                          "size": 1224,
+                          "author": "hr_demo",
+                          "comment": "Initial CV",
+                          "actual": true
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/getProperties": {
+      "get": {
+        "tags": [
+          "CV files"
+        ],
+        "operationId": "document_getProperties",
+        "summary": "Read CV details and current version",
+        "description": "Use `actualVersion.name` together with the document UUID when recording a match. Reprocess the CV when this version changes.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "docId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+            "description": "CV document UUID or full repository path.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    }
+                  }
+                },
+                "example": {
+                  "document": {
+                    "path": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+                    "uuid": "e73466da-31b6-4262-8268-c56ce8bff498",
+                    "mimeType": "application/pdf",
+                    "checkedOut": false,
+                    "actualVersion": {
+                      "name": "1.0",
+                      "size": 1224,
+                      "author": "hr_demo",
+                      "comment": "Initial CV",
+                      "actual": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/getContent": {
+      "get": {
+        "tags": [
+          "CV files"
+        ],
+        "operationId": "document_getContent",
+        "summary": "Download the current CV",
+        "description": "Downloads the latest bytes. For a reproducible AI input, get the version name and use `getContentByVersion` instead.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "docId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+            "description": "CV document UUID or full repository path.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Original file bytes",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/propertyGroup/getAllGroups": {
+      "get": {
+        "tags": [
+          "Candidate metadata"
+        ],
+        "operationId": "propertyGroup_getAllGroups",
+        "summary": "List available metadata groups",
+        "description": "Verify `okg:candidate` exists. Have an administrator merge the supplied group into the existing metadata definition before live use.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "propertyGroups": {
+                    "propertyGroup": [
+                      {
+                        "name": "okg:candidate",
+                        "label": "Candidate"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/propertyGroup/hasGroup": {
+      "get": {
+        "tags": [
+          "Candidate metadata"
+        ],
+        "operationId": "propertyGroup_hasGroup",
+        "summary": "Check the candidate profile",
+        "description": "Check whether the candidate group is attached to this folder.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nodeId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001",
+            "description": "Candidate folder UUID or path. Use the same folder for all profile operations.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "grpName",
+            "schema": {
+              "type": "string"
+            },
+            "example": "okg:candidate",
+            "description": "Internal group name as registered by the administrator.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/propertyGroup/addGroup": {
+      "put": {
+        "tags": [
+          "Candidate metadata"
+        ],
+        "operationId": "propertyGroup_addGroup",
+        "summary": "Attach the candidate group",
+        "description": "Attach the registered group once per candidate folder. The demo already has a profile on C-1001.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nodeId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1002",
+            "description": "New candidate folder UUID or path.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "grpName",
+            "schema": {
+              "type": "string"
+            },
+            "example": "okg:candidate",
+            "description": "Internal group name as registered by the administrator.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Completed."
+          },
+          "204": {
+            "description": "Completed without a response body."
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/propertyGroup/setPropertiesSimple": {
+      "put": {
+        "tags": [
+          "Candidate metadata"
+        ],
+        "operationId": "propertyGroup_setPropertiesSimple",
+        "summary": "Save candidate metadata",
+        "description": "Attach the group first. Replace all sample fields for new candidates, including the ID. XML-escape text values. Keep job-specific scores and the exact CV version in your application.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nodeId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001",
+            "description": "Candidate folder UUID or path. Use the same folder for all profile operations.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "grpName",
+            "schema": {
+              "type": "string"
+            },
+            "example": "okg:candidate",
+            "description": "Internal group name as registered by the administrator.",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "object",
+                "xml": { "name": "simplePropertiesGroup" },
+                "properties": {
+                  "simplePropertyGroup": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/Property" }
+                  }
+                }
+              },
+              "example": "<simplePropertiesGroup>\n  <simplePropertyGroup>\n    <name>okp:candidate.id</name>\n    <value>C-1001</value>\n  </simplePropertyGroup>\n  <simplePropertyGroup>\n    <name>okp:candidate.name</name>\n    <value>Sam Example</value>\n  </simplePropertyGroup>\n  <simplePropertyGroup>\n    <name>okp:candidate.email</name>\n    <value>sam@example.org</value>\n  </simplePropertyGroup>\n  <simplePropertyGroup>\n    <name>okp:candidate.skills</name>\n    <value>Python, SQL</value>\n  </simplePropertyGroup>\n  <simplePropertyGroup>\n    <name>okp:candidate.role</name>\n    <value>Data analyst</value>\n  </simplePropertyGroup>\n</simplePropertiesGroup>"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed."
+          },
+          "204": {
+            "description": "Completed without a response body."
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/propertyGroup/getPropertiesSimple": {
+      "get": {
+        "tags": [
+          "Candidate metadata"
+        ],
+        "operationId": "propertyGroup_getPropertiesSimple",
+        "summary": "Read candidate metadata",
+        "description": "Read the profile on the folder, independent of file versions.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nodeId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001",
+            "description": "Candidate folder UUID or path. Use the same folder for all profile operations.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "grpName",
+            "schema": {
+              "type": "string"
+            },
+            "example": "okg:candidate",
+            "description": "Internal group name as registered by the administrator.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "simplePropertiesGroup": {
+                      "type": "object",
+                      "properties": {
+                        "simplePropertyGroup": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Property"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "simplePropertiesGroup": {
+                    "simplePropertyGroup": [
+                      {
+                        "name": "okp:candidate.id",
+                        "value": "C-1001"
+                      },
+                      {
+                        "name": "okp:candidate.name",
+                        "value": "Sam Example"
+                      },
+                      {
+                        "name": "okp:candidate.email",
+                        "value": "sam@example.org"
+                      },
+                      {
+                        "name": "okp:candidate.skills",
+                        "value": "Python, SQL"
+                      },
+                      {
+                        "name": "okp:candidate.role",
+                        "value": "Data analyst"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/getVersionHistory": {
+      "get": {
+        "tags": [
+          "Version history"
+        ],
+        "operationId": "document_getVersionHistory",
+        "summary": "List CV revisions",
+        "description": "Read the version names, timestamps, authors and comments. Version labels depend on server configuration.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "docId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+            "description": "CV document UUID or full repository path.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versions": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Version"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "versions": {
+                    "version": [
+                      {
+                        "name": "1.0",
+                        "size": 1224,
+                        "author": "hr_demo",
+                        "comment": "Initial CV",
+                        "actual": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/getContentByVersion": {
+      "get": {
+        "tags": [
+          "Version history"
+        ],
+        "operationId": "document_getContentByVersion",
+        "summary": "Download a specific revision",
+        "description": "Use a version name from the history. Record the document UUID, version and job description revision with any later matching result.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "docId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+            "description": "CV document UUID or full repository path.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "versionId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1.0",
+            "description": "Version name from history.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Original file bytes",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/isCheckedOut": {
+      "get": {
+        "tags": [
+          "Version history"
+        ],
+        "operationId": "document_isCheckedOut",
+        "summary": "Check editing status",
+        "description": "Check before editing. If someone else has reserved the CV, wait for their check-in.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "docId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+            "description": "CV document UUID or full repository path.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/checkout": {
+      "get": {
+        "tags": [
+          "Version history"
+        ],
+        "operationId": "document_checkout",
+        "summary": "Reserve the CV for editing",
+        "description": "**Changes server state despite using GET.** Run only when ready to submit a revision. Finish with check-in or cancel under the same account.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "docId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+            "description": "CV document UUID or full repository path.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Completed."
+          },
+          "204": {
+            "description": "Completed without a response body."
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/checkin": {
+      "post": {
+        "tags": [
+          "Version history"
+        ],
+        "operationId": "document_checkin",
+        "summary": "Upload a new CV version",
+        "description": "Check out the same CV first. Select a revised PDF and enter a change note. This preserves the document UUID. Confirm the new revision in history.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "docId": {
+                    "type": "string",
+                    "example": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+                    "default": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+                    "description": "Existing CV UUID or path."
+                  },
+                  "content": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "comment": {
+                    "type": "string",
+                    "default": "Updated experience"
+                  }
+                },
+                "required": [
+                  "docId",
+                  "content"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "$ref": "#/components/schemas/Version"
+                    }
+                  }
+                },
+                "example": {
+                  "version": {
+                    "name": "1.1",
+                    "size": 1224,
+                    "author": "hr_demo",
+                    "comment": "Updated experience",
+                    "actual": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document/cancelCheckout": {
+      "put": {
+        "tags": [
+          "Version history"
+        ],
+        "operationId": "document_cancelCheckout",
+        "summary": "Cancel an unfinished edit",
+        "description": "Release your checkout without creating a revision. Skip this after successful check-in.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "docId",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates/C-1001/CV.pdf",
+            "description": "CV document UUID or full repository path.",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Completed."
+          },
+          "204": {
+            "description": "Completed without a response body."
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search/findPaginated": {
+      "get": {
+        "tags": [
+          "CV search"
+        ],
+        "operationId": "search_findPaginated",
+        "summary": "Find CVs for a job description",
+        "description": "Search documents under the candidate root. Combine filename, MIME type and optionally extracted text. Indexing is asynchronous and scans may require OCR. These results are retrieval inputs for a future matching service. Candidate fields live on folders and are retrieved separately.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "type": "string"
+            },
+            "example": "/okm:root/HR/Candidates",
+            "description": "Restrict the search to this path.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "type": "string"
+            },
+            "example": "CV.pdf",
+            "description": "Filename to match.",
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "mimeType",
+            "schema": {
+              "type": "string"
+            },
+            "example": "application/pdf",
+            "description": "File type.",
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "content",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional indexed keyword, e.g. Python. Demo searches its synthetic CV and plain text only.",
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "example": 0,
+            "description": "First result.",
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 20,
+            "description": "Page size.",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response. JSON examples are illustrative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Check the OpenKM credentials."
+          },
+          "default": {
+            "description": "Check the status and response text for missing paths, permissions, duplicate names, invalid groups or checkout conflicts. OpenKM may return application errors as HTTP 500.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

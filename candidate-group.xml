@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE property-groups PUBLIC "-//OpenKM//DTD Property Groups 2.0//EN"
+  "http://www.openkm.com/dtd/property-groups-2.0.dtd">
+<property-groups>
+  <property-group label="Candidate" name="okg:candidate">
+    <input label="Candidate ID" name="okp:candidate.id"/>
+    <input label="Full name" name="okp:candidate.name"/>
+    <input label="Email" name="okp:candidate.email"/>
+    <input label="Skills" name="okp:candidate.skills"/>
+    <input label="Target role" name="okp:candidate.role"/>
+  </property-group>
+</property-groups>

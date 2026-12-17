@@ -2,6 +2,21 @@
 
 This local explorer covers 20 OpenKM REST operations. It includes Swagger UI 5.36.0, the OpenAPI 3.0.3 definition and a small in-memory simulator. Node.js 22 or newer is recommended. No npm install is needed.
 
+## Get the project
+
+Install Git and [Node.js](https://nodejs.org/en/download), then open a terminal.
+
+```sh
+git clone https://github.com/Amir-kameel/openkm-swagger.git
+cd openkm-swagger
+node --version
+node test.mjs
+```
+
+The tests run against a temporary simulator, even if a live URL is configured. Expect all 20 operations to pass. They do not verify your OpenKM installation.
+
+Choose [local demo](#start-the-demo), [local access to OpenKM](#connect-to-a-real-openkm-installation), or [private Linux deployment](#deploy-on-a-private-linux-server). The full UI needs the Node server for `/mode` and the API routes. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) serves static files only.
+
 ## Start the demo
 
 From PowerShell in this folder, run the following commands.
@@ -41,6 +56,78 @@ node server.mjs
 Open [the second instance](http://127.0.0.1:8767) and confirm **Live OpenKM** and the correct destination. Select **Authorize** to enter Basic credentials. Start with a read-only request in a test repository. Writes and checkout affect the actual server. Do not share generated curl commands or screenshots containing credentials or HR data. Use **Logout** in the authorization dialog when finished.
 
 The explorer binds to 127.0.0.1 and uses a fixed upstream so the browser does not require cross-origin access. Use HTTPS for remote servers. HTTP is accepted for loopback development only. The server never stores credentials or logs request bodies. This is a local developer tool. Do not expose it as an HR portal.
+
+## Deploy on a private Linux server
+
+This example uses a trusted Linux host with systemd, SSH port forwarding, and a system-wide Node.js installation. It runs the explorer as a private developer service. OpenKM runs separately. Anyone using the host's loopback interface can reach the explorer, so use fictional files in demo mode.
+
+### 1. Install the tested files
+
+Run the [checkout and tests](#get-the-project) on the Linux host. From the repository directory, copy the committed files to a dedicated location.
+
+```sh
+command -v node
+sudo install -d -m 0755 /opt/openkm-swagger
+git archive HEAD | sudo tar -x -C /opt/openkm-swagger
+```
+
+### 2. Create the service
+
+Save the following as `/etc/systemd/system/openkm-swagger.service`. Adjust `/usr/bin/node` if your system-wide Node executable is elsewhere. Start with an empty upstream URL for demo mode.
+
+```ini
+[Unit]
+Description=OpenKM HR Swagger UI
+After=network.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/openkm-swagger
+ExecStart=/usr/bin/node /opt/openkm-swagger/server.mjs
+Environment=PORT=8767
+Environment=OPENKM_BASE_URL=
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Start the service and check its mode on the host.
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now openkm-swagger
+sudo systemctl status openkm-swagger --no-pager
+curl -fsS http://127.0.0.1:8767/mode
+```
+
+Expect `{"live":null}` in demo mode. If startup fails, check `sudo journalctl -u openkm-swagger -n 50 --no-pager`.
+
+### 3. Open Swagger from your workstation
+
+Replace the SSH user and host below. Run this on your workstation and keep the terminal open.
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8767:127.0.0.1:8767 user@your-server
+```
+
+Visit [http://127.0.0.1:8767](http://127.0.0.1:8767). Use the same port for both ends of the tunnel because the server checks the browser's Host and Origin. If 8767 is busy, change the service port, both tunnel ports and the browser URL together. Leave the server port closed to public traffic.
+
+### 4. Switch to a test OpenKM repository
+
+Complete the [OpenKM preparation steps](#connect-to-a-real-openkm-installation). In the service file, change the empty URL line to `Environment=OPENKM_BASE_URL=https://dms.example.org/OpenKM/services/rest` using an address reachable from the Linux host. Keep credentials out of the URL and unit file.
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl restart openkm-swagger
+curl -fsS http://127.0.0.1:8767/mode
+```
+
+The mode endpoint reports the configured destination only. Reload the UI, confirm **Live OpenKM**, authorize and run **List candidate folders** to verify connectivity and read access. With a fictional test candidate, verify a PDF upload, metadata read-back, check-in and download of both revisions. Verify access separately with an account that should have no HR access before using real candidate data.
+
+To update, run `git pull --ff-only` and `node test.mjs` in the checkout, repeat step 1 and restart the service. To stop the deployment, run `sudo systemctl disable --now openkm-swagger` and close the SSH tunnel with Ctrl+C.
 
 ## References
 
